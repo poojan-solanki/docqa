@@ -1,0 +1,31 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local CLI tools
+.tools/
+
+# Secrets and local data
+.env
+.claude/settings.local.json
+data/
+data_old/
+eval/results/
+
+# Frontend
+node_modules/
+web/dist/
+.pytest_cache/
+
+# Local AI-assistant tooling (not part of the app)
+.agents/
+.claude/
+skills-lock.json
+AGENTS.md

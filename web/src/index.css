@@ -1,0 +1,256 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Theme: near-black neutral base, layered surfaces, hairline borders, ONE accent ("iris").
+  Energy comes from motion (see keyframes below), not from colour.
+*/
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  /* app tokens */
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-idle: var(--idle);
+  --color-hl: var(--hl);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* Light mode: paper-white base, same accent darkened for contrast. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.985 0.002 270);
+  --surface: oklch(1 0 0);
+  --raised: oklch(0.97 0.003 270);
+  --foreground: oklch(0.2 0.01 270);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --muted: oklch(0.955 0.004 270);
+  --muted-foreground: oklch(0.5 0.012 270);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: oklch(0.95 0.006 270);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.2 0.02 270 / 10%);
+  --input: oklch(0.2 0.02 270 / 14%);
+  --brand: oklch(0.55 0.22 268);
+  --brand-text: oklch(0.5 0.22 268);
+  --primary: var(--brand);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.55 0.22 268 / 60%);
+  --destructive: oklch(0.56 0.2 25);
+  --ok: oklch(0.55 0.14 158);
+  --warn: oklch(0.62 0.15 65);
+  --bad: oklch(0.56 0.2 25);
+  --idle: oklch(0.6 0.01 270);
+  --hl: oklch(0.55 0.22 268); /* bbox outline on a white PDF page: >= 3:1 in both themes */
+  /* chart series (validated with the dataviz palette checker, light surface #fff) */
+  --chart-1: #4f46e5;
+  --chart-2: #0284c7;
+  --chart-3: var(--ok);
+  --chart-4: var(--warn);
+  --chart-5: var(--idle);
+  --hairline-hi: oklch(1 0 0 / 0%);
+  --shadow-panel: 0 1px 2px oklch(0.2 0.02 270 / 6%), 0 8px 24px -12px oklch(0.2 0.02 270 / 12%);
+}
+
+/* Dark mode (default): near-black, surfaces step up ~3% lightness, low-alpha white hairlines. */
+.dark {
+  /* soft charcoal base (not black) so contrast stays comfortable */
+  --background: oklch(0.235 0.006 270);
+  --surface: oklch(0.262 0.007 270);
+  --raised: oklch(0.29 0.008 270);
+  --foreground: oklch(0.92 0.006 270);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.285 0.008 270);
+  --popover-foreground: var(--foreground);
+  --muted: oklch(0.305 0.008 270);
+  --muted-foreground: oklch(0.76 0.012 270);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: oklch(0.325 0.01 270);
+  --accent-foreground: var(--foreground);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --brand: oklch(0.57 0.2 268);
+  --brand-text: oklch(0.78 0.13 268);
+  --primary: var(--brand);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.7 0.17 268 / 60%);
+  --destructive: oklch(0.72 0.17 22);
+  --ok: oklch(0.79 0.13 160);
+  --warn: oklch(0.83 0.12 80);
+  --bad: oklch(0.74 0.16 22);
+  --idle: oklch(0.68 0.01 270);
+  --hairline-hi: oklch(1 0 0 / 6%);
+  /* chart series (validated on the dark surface) */
+  --chart-1: #6366f1;
+  --chart-2: #0ea5e9;
+  --shadow-panel: 0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 10px 28px -16px oklch(0 0 0 / 45%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--brand) 35%, transparent);
+  }
+}
+
+@layer components {
+  /* A raised panel: surface + hairline border + soft inner top highlight. */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-panel);
+  }
+  /* Tabular numbers everywhere a figure is shown. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ---------- motion ---------- */
+
+/* Status dot that "breathes" while work is running. */
+@keyframes ping-soft {
+  0% { transform: scale(1); opacity: 0.55; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+.dot-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: ping-soft 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Skeleton shimmer. */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--accent) 50%, var(--muted) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Indeterminate stripe on a running progress bar. */
+@keyframes slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+.bar-sheen::after {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 22%), transparent);
+  animation: slide 1.8s ease-in-out infinite;
+}
+
+/* Soft blinking caret at the end of a streaming draft. */
+@keyframes caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+.caret {
+  display: inline-block;
+  width: 0.5ch;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: var(--brand);
+  animation: caret 1s ease-in-out infinite;
+}
+
+/* The single gradient in the app: a slow rotating border on the answer while it streams. */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes spin-angle {
+  to { --angle: 360deg; }
+}
+.stream-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from var(--angle), var(--border) 0deg, var(--brand) 60deg, var(--border) 140deg, var(--border) 360deg) border-box;
+  animation: spin-angle 3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Page square in the Library page map while it is being parsed or embedded. */
+@keyframes page-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.7; }
+}
+.page-pulse {
+  animation: page-pulse 1.2s ease-in-out infinite;
+}

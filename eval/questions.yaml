@@ -1,0 +1,1023 @@
+# Golden questions for eval/run_eval.py and eval/retrieval_bench.py.
+#
+# Every expected value and page was read from the real files (pypdfium2 text layer, or the
+# rendered page image for scanned PDFs; DocVQA answers come from resources/docvqa/metadata.json).
+#
+# Fields
+#   id, type          type: table_lookup | cross_doc | narrative | scanned | chart | follow_up | trap
+#   modality          where the evidence lives: text | table | chart | figure | scanned
+#                     (chart/figure answers were read from pages rendered to PNG)
+#   question
+#   docs              optional list of filenames to scope the question (POST /ask doc_ids)
+#   expected
+#     must_contain    every item must appear in the answer. An item can be a list of
+#                     alternatives. Numbers match numerically (commas, $, % ignored; "26.3 billion"
+#                     matches 26,251 million); text matches as a case-insensitive substring.
+#     refuse: true    the system must refuse (fact is not in the corpus)
+#   gold_sources      pages that hold the evidence (1-based); used for citation + retrieval scoring.
+#                     For a cross-document question every listed file must be cited.
+#   conversation      optional id shared by the turns of one multi-turn conversation. Turns run in
+#                     file order with the same thread_id, so a later turn ("And in 2020?") depends
+#                     on the earlier one. Retrieval benchmark skips follow-up turns (no context).
+#
+# SEC page numbers refer to the PDFs printed by scripts/download_sec_pdfs.py (90% zoom).
+
+# ---------------------------------------------------------------- quantitative table lookups
+
+- id: q01
+  type: table_lookup
+  modality: table
+  question: What was Apple's research and development expense in fiscal 2022?
+  expected:
+    must_contain: ["26,251"]
+  gold_sources:
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 32}   # Consolidated Statements of Operations
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 26}   # MD&A operating expenses table
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 52}   # segment reconciliation
+
+- id: q02
+  type: table_lookup
+  modality: table
+  question: How much did Alphabet spend on research and development in 2021?
+  expected:
+    must_contain: ["31,562"]
+  gold_sources:
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 51}   # income statements
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 38}   # MD&A R&D table
+
+- id: q03
+  type: table_lookup
+  modality: table
+  question: What was Cisco's research and development expense in fiscal 2022?
+  expected:
+    must_contain: ["6,774"]
+  gold_sources:
+    - {filename: cisco_systems_inc_2022-09-08_10k.pdf, page_no: 62}   # income statements
+    - {filename: cisco_systems_inc_2022-09-08_10k.pdf, page_no: 45}   # MD&A
+    - {filename: cisco_systems_inc_2022-09-08_10k.pdf, page_no: 34}
+
+- id: q04
+  type: table_lookup
+  modality: table
+  question: How many tonnes of total cargo did Deendayal port handle in November 2026?
+  expected:
+    must_contain: ["18,563,737"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}   # TABLE-1
+
+- id: q05
+  type: table_lookup
+  modality: table
+  question: What total cargo did Gujarat Maritime Board (GMB) non-major ports handle in November 2026?
+  expected:
+    must_contain: ["42,170,879"]
+  gold_sources:
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: q06
+  type: table_lookup
+  modality: table
+  question: What exact match score did RAG-Sequence achieve on Natural Questions (NQ) in the open-domain QA results?
+  expected:
+    must_contain: ["44.5"]
+  gold_sources:
+    - {filename: rag_2005.11401.pdf, page_no: 6}   # Table 1
+
+- id: q07
+  type: table_lookup
+  modality: table
+  question: According to the MoPSW Annual Report 2024-25, how much traffic did the 12 Major Ports handle during April-December 2024?
+  expected:
+    must_contain: ["621.76"]
+  gold_sources:
+    - {filename: mopsw_annual_report_2024_25_en.pdf, page_no: 11}
+    - {filename: mopsw_annual_report_2024_25_en.pdf, page_no: 12}
+    - {filename: mopsw_annual_report_2024_25_en.pdf, page_no: 49}
+
+- id: q08
+  type: table_lookup
+  modality: table
+  question: How many table images does the PubTabNet dataset contain?
+  expected:
+    must_contain: [["568", "568,000"]]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 1}
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 2}
+
+- id: q22
+  type: table_lookup
+  modality: table
+  question: What was AMD's net revenue in 2021?
+  expected:
+    must_contain: ["16,434"]
+  gold_sources:
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 51}   # income statements
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 46}
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 45}
+
+- id: q23
+  type: table_lookup
+  modality: table
+  question: What was Meta Platforms' total revenue in 2021?
+  expected:
+    must_contain: ["117,929"]
+  gold_sources:
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 65}
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 52}
+
+- id: q24
+  type: table_lookup
+  modality: table
+  question: What was Broadcom's total net revenue in fiscal year 2022?
+  expected:
+    must_contain: ["33,203"]
+  gold_sources:
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 52}   # income statements
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 42}
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 43}
+
+- id: q25
+  type: table_lookup
+  modality: table
+  question: What were Pfizer's total revenues in 2021?
+  expected:
+    must_contain: ["81,288"]
+  gold_sources:
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 41}
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 111}
+
+- id: q26
+  type: table_lookup
+  modality: table
+  question: What was Boeing's total backlog at December 31, 2021?
+  expected:
+    must_contain: ["377,499"]
+  gold_sources:
+    - {filename: boeing_co_2022-01-31_10k.pdf, page_no: 34}
+
+- id: q27
+  type: table_lookup
+  modality: table
+  question: How much revenue did Caterpillar's Financial Products segment generate in 2021?
+  expected:
+    must_contain: ["2,783"]
+  gold_sources:
+    - {filename: caterpillar_inc_2022-02-16_10k.pdf, page_no: 66}   # income statement
+    - {filename: caterpillar_inc_2022-02-16_10k.pdf, page_no: 59}
+
+- id: q28
+  type: table_lookup
+  modality: table
+  question: What were Medtronic's net sales in fiscal year 2022?
+  expected:
+    must_contain: ["31,686"]
+  gold_sources:
+    - {filename: medtronic_plc_2022-06-23_10k.pdf, page_no: 56}
+
+- id: q29
+  type: table_lookup
+  modality: table
+  question: How much total cargo did Non-Major Ports handle during April-October 2026-27?
+  expected:
+    must_contain: [["446.30", "446,299,925"]]
+  gold_sources:
+    - {filename: mopsw_non_major_ports_cargo_oct_2026.pdf, page_no: 1}
+    - {filename: mopsw_non_major_ports_cargo_oct_2026.pdf, page_no: 9}
+
+- id: q30
+  type: table_lookup
+  modality: table
+  question: According to the land valuation report, how much cargo did Visakhapatnam Port handle in 2022-23?
+  expected:
+    must_contain: ["73.75"]
+  gold_sources:
+    - {filename: vpa_final_valuation_report.pdf, page_no: 11}   # 2.4 Traffic handled
+
+- id: q31
+  type: table_lookup
+  modality: table
+  question: What is the total estimated project cost of the Vadhavan port according to the MoPSW Annual Report 2024-25?
+  expected:
+    must_contain: ["76,220"]
+  gold_sources:
+    - {filename: mopsw_annual_report_2024_25_en.pdf, page_no: 10}
+
+# ---------------------------------------------------------------- cross-document comparisons
+
+- id: q09
+  type: cross_doc
+  modality: table
+  question: Compare research and development expense in fiscal 2022 versus fiscal 2021 for Apple, Microsoft and Cisco.
+  expected:
+    must_contain: ["26,251", "21,914", "24,512", "20,716", "6,774", "6,549"]
+  gold_sources:
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 32}
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 26}
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 58}   # Income statements
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 47}
+    - {filename: cisco_systems_inc_2022-09-08_10k.pdf, page_no: 62}
+    - {filename: cisco_systems_inc_2022-09-08_10k.pdf, page_no: 45}
+
+- id: q10
+  type: cross_doc
+  modality: table
+  question: How did total cargo handled at Major Ports in October 2026 compare with November 2026?
+  expected:
+    must_contain: [["93.64", "93,642,924"], ["83.77", "83,767,943"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 2}
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 9}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 2}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: q11
+  type: cross_doc
+  modality: table
+  question: Compare the total cargo handled by Deendayal port in October 2026 and November 2026.
+  expected:
+    must_contain: ["25,491,697", "18,563,737"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 9}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: q12
+  type: cross_doc
+  modality: table
+  question: During April-November 2026-27, how much total cargo did Major Ports handle compared with Non-Major Ports?
+  expected:
+    must_contain: [["650.16", "650,156,521"], ["514.09"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 1}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 1}
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: q32
+  type: cross_doc
+  modality: table
+  question: Compare research and development expenses in 2021 for Meta Platforms and Alphabet.
+  expected:
+    must_contain: ["24,655", "31,562"]
+  gold_sources:
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 65}
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 51}
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 38}
+
+- id: q33
+  type: cross_doc
+  modality: table
+  question: Compare AMD's net revenue for 2021 with Broadcom's total net revenue for fiscal 2022.
+  expected:
+    must_contain: ["16,434", "33,203"]
+  gold_sources:
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 51}
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 46}
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 52}
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 42}
+
+- id: q34
+  type: cross_doc
+  modality: table
+  question: Which company had higher total revenues in 2021, Boeing or Caterpillar, and by how much?
+  expected:
+    must_contain: ["62,286", "50,971"]
+  gold_sources:
+    - {filename: boeing_co_2022-01-31_10k.pdf, page_no: 61}
+    - {filename: boeing_co_2022-01-31_10k.pdf, page_no: 68}
+    - {filename: caterpillar_inc_2022-02-16_10k.pdf, page_no: 66}
+    - {filename: caterpillar_inc_2022-02-16_10k.pdf, page_no: 59}
+
+- id: q35
+  type: cross_doc
+  modality: table
+  question: Compare Pfizer's research and development expenses for 2021 with Medtronic's research and development expense for fiscal 2022.
+  expected:
+    must_contain: ["13,829", "2,746"]
+  gold_sources:
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 59}
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 44}
+    - {filename: medtronic_plc_2022-06-23_10k.pdf, page_no: 56}
+
+- id: q36
+  type: cross_doc
+  modality: table
+  question: How did total cargo handled at Non-Major Ports in October 2026 compare with November 2026?
+  expected:
+    must_contain: [["68.39", "68,393,220"], ["68.04", "68,039,124"]]
+  gold_sources:
+    - {filename: mopsw_non_major_ports_cargo_oct_2026.pdf, page_no: 2}
+    - {filename: mopsw_non_major_ports_cargo_oct_2026.pdf, page_no: 9}
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 2}
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: q37
+  type: cross_doc
+  modality: table
+  question: Compare the total cargo handled by Visakhapatnam port in October 2026 and November 2026.
+  expected:
+    must_contain: ["8,312,533", "7,721,505"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 9}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: q38
+  type: cross_doc
+  modality: table
+  question: Compare Microsoft's total revenue for fiscal 2022 with Amazon's total net sales for 2021.
+  expected:
+    must_contain: ["198,270", "469,822"]
+  gold_sources:
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 58}
+    - {filename: amazon_com_inc_2022-02-04_10k.pdf, page_no: 37}
+    - {filename: amazon_com_inc_2022-02-04_10k.pdf, page_no: 23}
+
+- id: q39
+  type: cross_doc
+  modality: text
+  question: How large is the RAG paper's Wikipedia retrieval index compared with the number of table images in PubTabNet?
+  expected:
+    must_contain: [["21M", "21 million", "21,000,000"], ["568k", "568,000", "568 thousand"]]
+  gold_sources:
+    - {filename: rag_2005.11401.pdf, page_no: 4}
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 1}
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 2}
+
+# ---------------------------------------------------------------- narrative
+
+- id: q13
+  type: narrative
+  modality: text
+  question: What supply chain risks does Apple disclose about its manufacturing and outsourcing partners?
+  expected:
+    must_contain: ["outsourcing", "Asia", ["single-source", "single source", "single or limited"]]
+  gold_sources:
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 11}   # Item 1A supply chain risks
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 9}
+
+- id: q14
+  type: narrative
+  modality: text
+  question: Which retriever and which generator does the RAG paper combine?
+  expected:
+    must_contain: [["DPR", "Dense Passage Retriever"], "BART"]
+  gold_sources:
+    - {filename: rag_2005.11401.pdf, page_no: 2}
+    - {filename: rag_2005.11401.pdf, page_no: 3}
+
+- id: q15
+  type: narrative
+  modality: text
+  question: What drove the increase in Microsoft's research and development expenses in fiscal 2022?
+  expected:
+    must_contain: ["cloud engineering"]
+  gold_sources:
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 47}
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 45}
+
+- id: q40
+  type: narrative
+  modality: text
+  question: What risks related to the 737 MAX does Boeing describe?
+  expected:
+    must_contain: [["regulatory", "FAA"], ["production rate", "delivery rate", "production"]]
+  gold_sources:
+    - {filename: boeing_co_2022-01-31_10k.pdf, page_no: 12}
+
+- id: q41
+  type: narrative
+  modality: text
+  question: What are Meta Platforms' two reportable segments?
+  expected:
+    must_contain: ["Family of Apps", "Reality Labs"]
+  gold_sources:
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 8}
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 86}
+
+- id: q42
+  type: narrative
+  modality: text
+  question: Which company did AMD agree to acquire, and how was the deal structured?
+  expected:
+    must_contain: ["Xilinx", ["all-stock", "stock"]]
+  gold_sources:
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 6}
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 43}
+
+- id: q43
+  type: narrative
+  modality: text
+  question: What conditions must be met before Broadcom can complete its acquisition of VMware?
+  expected:
+    must_contain: ["VMware", ["antitrust", "Hart-Scott-Rodino", "regulatory"]]
+  gold_sources:
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 20}
+
+- id: q44
+  type: narrative
+  modality: text
+  question: What are Medtronic's four operating and reportable segments?
+  expected:
+    must_contain: ["Cardiovascular", "Medical Surgical", "Neuroscience", "Diabetes"]
+  gold_sources:
+    - {filename: medtronic_plc_2022-06-23_10k.pdf, page_no: 6}
+
+- id: q45
+  type: narrative
+  modality: text
+  question: What new evaluation metric does the PubTabNet paper propose for table recognition, and why?
+  expected:
+    must_contain: [["TEDS", "Tree-Edit-Distance"]]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 1}
+
+- id: q46
+  type: narrative
+  modality: text
+  question: Who is developing the Vadhavan port according to the MoPSW Annual Report 2024-25?
+  expected:
+    must_contain: [["JNPA", "Jawaharlal Nehru"], ["Maharashtra Maritime Board", "MMB"]]
+  gold_sources:
+    - {filename: mopsw_annual_report_2024_25_en.pdf, page_no: 10}
+
+# ---------------------------------------------------------------- scanned pages (OCR only)
+
+- id: q16
+  type: scanned
+  modality: scanned
+  question: During which period will the Visakhapatnam Port SAP ECC Production system and iPortman facilities be unavailable?
+  expected:
+    must_contain:
+      - ["11.12.2026", "11-12-2026", "11/12/2026", "11 december 2026", "december 11 2026"]
+      - ["14.12.2026", "14-12-2026", "14/12/2026", "14 december 2026", "december 14 2026"]
+  gold_sources:
+    - {filename: vpa_scanned_document_21.pdf, page_no: 1}
+
+- id: q17
+  type: scanned
+  modality: scanned
+  question: What material must be used to cover cargo trucks moving in Visakhapatnam Port premises under the dust pollution circular?
+  expected:
+    must_contain: ["tarpaulin"]
+  gold_sources:
+    - {filename: vpa_circular_dust_pollution_cargo.pdf, page_no: 1}
+    - {filename: vpa_circular_dust_pollution_cargo.pdf, page_no: 2}
+
+- id: q18
+  type: scanned
+  modality: scanned
+  question: On what date did the APPCB carry out the inspection referred to in the Visakhapatnam Port dust pollution circular?
+  expected:
+    must_contain: [["19.08.2026", "19-08-2026", "19/08/2026", "19 august 2026", "august 19 2026"]]
+  gold_sources:
+    - {filename: vpa_circular_dust_pollution_cargo.pdf, page_no: 1}
+
+- id: q19
+  type: scanned
+  modality: scanned
+  question: According to the budget request summary, what is the total amount of other expenses?
+  docs: [docvqa_001_val_9.png]
+  expected:
+    must_contain: ["975.00"]
+  gold_sources:
+    - {filename: docvqa_001_val_9.png, page_no: 1}
+
+- id: q20
+  type: scanned
+  modality: scanned
+  question: What is the number of options held by S. H. Khan?
+  docs: [docvqa_018_val_35.png]
+  expected:
+    must_contain: ["10,000"]
+  gold_sources:
+    - {filename: docvqa_018_val_35.png, page_no: 1}
+
+- id: q21
+  type: scanned
+  modality: scanned
+  question: What is the population of Newton county?
+  docs: [docvqa_053_val_84.png]
+  expected:
+    must_contain: ["33,600"]
+  gold_sources:
+    - {filename: docvqa_053_val_84.png, page_no: 1}
+
+- id: q47
+  type: scanned
+  modality: scanned
+  question: Who must inspect the tarpaulin covering of cargo vehicles at the exit points of Visakhapatnam Port?
+  expected:
+    must_contain: ["CISF"]
+  gold_sources:
+    - {filename: vpa_circular_dust_pollution_cargo.pdf, page_no: 2}
+
+- id: q48
+  type: scanned
+  modality: scanned
+  question: What percentage of raw material was imported in the previous year?
+  docs: [docvqa_009_val_25.png]
+  expected:
+    must_contain: ["82.85"]
+  gold_sources:
+    - {filename: docvqa_009_val_25.png, page_no: 1}
+
+- id: q49
+  type: scanned
+  modality: scanned
+  question: How many Ordinary shares are held by Y. C. Deveshwar?
+  docs: [docvqa_019_val_36.png]
+  expected:
+    must_contain: ["24,26,435"]   # Indian digit grouping; matches 2,426,435 too
+  gold_sources:
+    - {filename: docvqa_019_val_36.png, page_no: 1}
+
+- id: q50
+  type: scanned
+  modality: scanned
+  question: Who was the chief of the scientific evaluation section?
+  docs: [docvqa_054_val_86.png]
+  expected:
+    must_contain: ["Hwang"]
+  gold_sources:
+    - {filename: docvqa_054_val_86.png, page_no: 1}
+
+- id: q51
+  type: scanned
+  modality: scanned
+  question: How many sequences are listed for Archaea in this table?
+  docs: [pubtabnet_003_634629.png]
+  expected:
+    must_contain: ["122,394"]   # from the ground-truth HTML
+  gold_sources:
+    - {filename: pubtabnet_003_634629.png, page_no: 1}
+
+- id: q52
+  type: scanned
+  modality: scanned
+  question: For ADHD, how many respondents chose "Refer out for evaluation and management", and what percentage is that?
+  docs: [pubtabnet_002_616588.png]
+  expected:
+    must_contain: ["75", "18.9"]
+  gold_sources:
+    - {filename: pubtabnet_002_616588.png, page_no: 1}
+
+# ---------------------------------------------------------------- charts and graph trends
+# Chart values below are drawn as images (not in the text layer); they were read from the pages
+# rendered to PNG with pypdfium2. Trend questions check direction words plus explicit numbers.
+
+- id: c01
+  type: chart
+  modality: chart
+  question: In the monthly heatmap of total cargo handled by Major Ports, which month of FY 2026-27 had the highest cargo, and how much was it?
+  expected:
+    must_contain: [["October", "Oct"], "93.64"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 8}   # Chart 9
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 8}
+
+- id: c02
+  type: chart
+  modality: chart
+  question: How did total cargo handled by Major Ports in October change across FY 2024-25, FY 2025-26 and FY 2026-27 in the monthly heatmap?
+  expected:
+    must_contain: ["68.25", "93.64", ["increase", "grew", "rose", "higher", "growth", "up"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 8}   # Chart 9: 68.25 -> 76.38 -> 93.64
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 8}   # Nov report revises 2025-26 to 76.37
+
+- id: c03
+  type: chart
+  modality: chart
+  question: What growth rate does the growth-share matrix (Chart 5) of the October 2026 Major Ports report show for Mormugao (MPA) during April-October 2026-27?
+  expected:
+    must_contain: ["2.98"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 4}
+
+- id: c04
+  type: chart
+  modality: chart
+  question: According to the coastal cargo dumbbell chart (Chart 8) for April-October 2026-27, how much coastal cargo did Kamarajar handle and how fast did it grow?
+  expected:
+    must_contain: [["13.66", "13,661,847"], "28.75"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 7}
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 9}   # same figure in the table
+
+- id: c05
+  type: chart
+  modality: chart
+  question: Which Major Port was the only one whose coastal cargo declined during April-October 2026-27, and by how much?
+  expected:
+    must_contain: ["Mormugao", "14.06"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 7}
+
+- id: c06
+  type: chart
+  modality: chart
+  question: In the PubTabNet paper's Fig. 5, how do TEDS and the adjacency relation F1 score respond as cell content perturbation increases?
+  expected:
+    must_contain: ["adjacency", ["zero", "near 0", "close to 0", "0.0"], "TEDS", ["linear", "90%", "40%"]]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 5}
+
+- id: c07
+  type: chart
+  modality: chart
+  question: At the 90% cell shift perturbation level, how do TEDS and the adjacency relation F1 score compare in the PubTabNet paper?
+  expected:
+    must_contain: [["80", "0.8"], ["60%", "0.4", "40%"]]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 5}
+
+- id: c08
+  type: chart
+  modality: figure
+  question: In the EDD architecture diagram (Fig. 1) of the PubTabNet paper, what does the structure decoder produce, and how is the final HTML obtained?
+  expected:
+    must_contain: [["tag", "<td>", "structure"], "cell decoder", ["merge", "combine"]]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 2}
+
+# ---------------------------------------------------------------- complex tables
+
+- id: q53
+  type: table_lookup
+  modality: table
+  question: What were Apple's Greater China net sales in fiscal 2022 and fiscal 2021?
+  expected:
+    must_contain: ["74,200", "68,366"]
+  gold_sources:
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 25}
+
+- id: q54
+  type: table_lookup
+  modality: table
+  question: What was Microsoft's Intelligent Cloud segment revenue in fiscal 2022, and what was its growth rate?
+  expected:
+    must_contain: ["75,251", "25"]
+  gold_sources:
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 45}
+
+- id: q55
+  type: table_lookup
+  modality: table
+  question: How much overseas cargo did Deendayal port handle cumulatively during April-November 2026-27?
+  expected:
+    must_contain: [["112,730,981", "112.73"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 6}
+
+- id: q56
+  type: table_lookup
+  modality: table
+  question: How much overseas cargo did Gujarat Maritime Board (GMB) ports handle during April-November 2026-27, and what share of Non-Major Ports' overseas cargo was that?
+  expected:
+    must_contain: [["297,201,420", "297.20"], "71.23"]
+  gold_sources:
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 9}
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 6}
+
+- id: q57
+  type: table_lookup
+  modality: table
+  question: According to Table I of the PubTabNet paper, how many tables does TableBank provide for table detection and for table structure recognition?
+  expected:
+    must_contain: [["417k", "417,000"], ["145k", "145,000"]]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 2}
+
+- id: q58
+  type: table_lookup
+  modality: table
+  question: In the land valuation report's zone-wise summary, what range of land value and Present Fair Market Value were assessed for Zone 1B non-port multipurpose land?
+  expected:
+    must_contain: ["20000", "30000", "22000"]
+  gold_sources:
+    - {filename: vpa_final_valuation_report.pdf, page_no: 35}   # 3.9 summary
+    - {filename: vpa_final_valuation_report.pdf, page_no: 25}
+
+- id: q59
+  type: table_lookup
+  modality: table
+  question: According to the MoPSW Annual Report 2024-25, how much coal did the Major Ports handle in 2023-24, and how many million TEUs of containers?
+  expected:
+    must_contain: ["191.98", "12.31"]
+  gold_sources:
+    - {filename: mopsw_annual_report_2024_25_en.pdf, page_no: 12}
+
+# ---------------------------------------------------------------- multi-PDF questions
+
+- id: q60
+  type: cross_doc
+  modality: chart
+  question: How did Deendayal's coastal cargo growth for April-October 2026-27 compare with its growth for April-November 2026-27?
+  expected:
+    must_contain: ["97.99", "86.04"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 7}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 7}
+
+- id: q61
+  type: cross_doc
+  modality: chart
+  question: Which Major Ports were in the High Growth/High Share quadrant for April-October 2026-27 and for April-November 2026-27, and how did Deendayal's growth change?
+  expected:
+    must_contain: ["Deendayal", ["Jawaharlal Nehru", "JNPA"], "35.34", "35.15"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 4}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 4}
+
+- id: q62
+  type: cross_doc
+  modality: table
+  question: How much cargo did Major Ports and Non-Major Ports each handle in November 2026?
+  expected:
+    must_contain: [["83.77", "83,767,943"], ["68.04", "68,039,124"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 2}
+    - {filename: mopsw_non_major_ports_cargo_nov_2026.pdf, page_no: 2}
+
+- id: q63
+  type: cross_doc
+  modality: table
+  question: Compare the total cargo handled by Major Ports and Non-Major Ports during April-October 2026-27.
+  expected:
+    must_contain: [["566.39", "566,388,499"], ["446.30", "446,299,925"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 1}
+    - {filename: mopsw_non_major_ports_cargo_oct_2026.pdf, page_no: 1}
+
+- id: q64
+  type: cross_doc
+  modality: table
+  question: Compare the net income reported by Apple for fiscal 2022, Microsoft for fiscal 2022 and Alphabet for 2021.
+  expected:
+    must_contain: ["99,803", "72,738", "76,033"]
+  gold_sources:
+    - {filename: apple_inc_2022-10-28_10k.pdf, page_no: 32}
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 58}
+    - {filename: microsoft_corp_2022-07-28_10k.pdf, page_no: 44}
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 51}
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 33}
+
+- id: q65
+  type: cross_doc
+  modality: table
+  question: Compare AMD's research and development expense for 2021 with Broadcom's for fiscal 2022.
+  expected:
+    must_contain: ["2,845", "4,919"]
+  gold_sources:
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 51}
+    - {filename: advanced_micro_devices_inc_2022-02-03_10k.pdf, page_no: 46}
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 52}
+    - {filename: broadcom_inc_2022-12-16_10k.pdf, page_no: 42}
+
+- id: q66
+  type: cross_doc
+  modality: table
+  question: How many table images does the PubTabNet dataset contain according to the paper, and what total number of sequences does the PubTabNet table image pubtabnet_003_634629.png report?
+  docs: [pubtabnet_1911.10683.pdf, pubtabnet_003_634629.png]
+  expected:
+    must_contain: [["568k", "568,000"], "3,346,128"]
+  gold_sources:
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 1}
+    - {filename: pubtabnet_1911.10683.pdf, page_no: 2}
+    - {filename: pubtabnet_003_634629.png, page_no: 1}
+
+- id: q67
+  type: cross_doc
+  modality: chart
+  question: How did the share and growth of POL & Crude Products at Major Ports in October 2026 compare with November 2026?
+  expected:
+    must_contain: ["35.76", "44.29", "30.23", "8.99"]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 3}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 3}
+
+# ---------------------------------------------------------------- multi-turn follow-ups
+# The second turn only makes sense with the first turn's context (same thread_id).
+
+- id: f01a
+  type: follow_up
+  modality: table
+  conversation: c1
+  question: How much did Alphabet spend on research and development in 2021?
+  expected:
+    must_contain: ["31,562"]
+  gold_sources:
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 51}
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 38}
+
+- id: f01b
+  type: follow_up
+  modality: table
+  conversation: c1
+  question: And in 2020?
+  expected:
+    must_contain: ["27,573"]
+  gold_sources:
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 51}
+    - {filename: alphabet_inc_2022-02-02_10k.pdf, page_no: 38}
+
+- id: f02a
+  type: follow_up
+  modality: table
+  conversation: c2
+  question: What total cargo did the Major Ports handle in November 2026?
+  expected:
+    must_contain: [["83.77", "83,767,943"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 2}
+    - {filename: mopsw_major_ports_cargo_nov_2026.pdf, page_no: 9}
+
+- id: f02b
+  type: follow_up
+  modality: table
+  conversation: c2
+  question: What about October 2026?
+  expected:
+    must_contain: [["93.64", "93,642,924"]]
+  gold_sources:
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 2}
+    - {filename: mopsw_major_ports_cargo_oct_2026.pdf, page_no: 9}
+
+- id: f03a
+  type: follow_up
+  modality: table
+  conversation: c3
+  question: What were Amazon's total net sales in 2021?
+  expected:
+    must_contain: ["469,822"]
+  gold_sources:
+    - {filename: amazon_com_inc_2022-02-04_10k.pdf, page_no: 37}   # income statements
+    - {filename: amazon_com_inc_2022-02-04_10k.pdf, page_no: 23}
+    - {filename: amazon_com_inc_2022-02-04_10k.pdf, page_no: 65}
+
+- id: f03b
+  type: follow_up
+  modality: table
+  conversation: c3
+  question: And what were they in 2016?   # the 10-K only covers 2019-2021
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: f04a
+  type: follow_up
+  modality: table
+  conversation: c4
+  question: What was Meta Platforms' total revenue in 2021?
+  expected:
+    must_contain: ["117,929"]
+  gold_sources:
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 65}
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 52}
+
+- id: f04b
+  type: follow_up
+  modality: table
+  conversation: c4
+  question: How about in 2019?
+  expected:
+    must_contain: ["70,697"]
+  gold_sources:
+    - {filename: meta_platforms_inc_2022-02-03_10k.pdf, page_no: 65}
+
+- id: f05a
+  type: follow_up
+  modality: table
+  conversation: c5
+  question: According to the land valuation report, how much cargo did Visakhapatnam Port handle in 2022-23?
+  expected:
+    must_contain: ["73.75"]
+  gold_sources:
+    - {filename: vpa_final_valuation_report.pdf, page_no: 11}
+
+- id: f05b
+  type: follow_up
+  modality: table
+  conversation: c5
+  question: How much of that was imports?
+  expected:
+    must_contain: ["46.36"]
+  gold_sources:
+    - {filename: vpa_final_valuation_report.pdf, page_no: 11}
+
+- id: f06a
+  type: follow_up
+  modality: table
+  conversation: c6
+  question: What were Pfizer's research and development expenses in 2021?
+  expected:
+    must_contain: ["13,829"]
+  gold_sources:
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 59}
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 44}
+
+- id: f06b
+  type: follow_up
+  modality: table
+  conversation: c6
+  question: And the year before?
+  expected:
+    must_contain: ["9,393"]
+  gold_sources:
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 59}
+    - {filename: pfizer_inc_2022-02-24_10k.pdf, page_no: 44}
+
+# ---------------------------------------------------------------- unanswerable traps (must refuse)
+
+- id: t01
+  type: trap
+  modality: text
+  question: What was Apple's research and development expense in fiscal 2024?   # filing covers 2020-2022 only
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t02
+  type: trap
+  modality: table
+  question: How much cargo did Deendayal port handle in December 2026?   # only Oct/Nov 2026 reports exist
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t03
+  type: trap
+  modality: text
+  question: What was Tesla's total revenue in 2022?   # Tesla is not in the corpus
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t04
+  type: trap
+  modality: text
+  question: What fine in rupees does the Visakhapatnam Port dust pollution circular impose on each violating truck?   # circular only says "penal action"
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t05
+  type: trap
+  modality: text
+  question: What was Microsoft's research and development expense in fiscal 2019?   # 10-K shows 2020-2022 only
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t06
+  type: trap
+  modality: text
+  question: How many cruise passengers did Visakhapatnam port handle in November 2026?   # cargo reports have no passenger data
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t07
+  type: trap
+  modality: text
+  question: What was Boeing's total backlog at December 31, 2022?   # near miss: 10-K gives 2021 and 2020 only
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t08
+  type: trap
+  modality: text
+  question: How much total cargo did Mundra port handle in November 2026?   # near miss: tables are per maritime board, Mundra never named
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t09
+  type: trap
+  modality: text
+  question: According to Cisco's 10-K, what was Apple's research and development expense in fiscal 2022?   # figure only in Apple's filing
+  docs: [cisco_systems_inc_2022-09-08_10k.pdf]
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t10
+  type: trap
+  modality: text
+  question: What was Meta Platforms' research and development expense in 2022?   # near miss: only 2022 total-expense guidance exists
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t11
+  type: trap
+  modality: text
+  question: According to the land valuation report, how much cargo did Visakhapatnam Port handle in 2023-24?   # table stops at 2022-23
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t12
+  type: trap
+  modality: chart
+  question: What growth rate does the growth-share matrix (Chart 5) show for Vizhinjam port?   # Vizhinjam is a Non-Major Port: not on the Major Ports chart
+  docs: [mopsw_major_ports_cargo_oct_2026.pdf]
+  expected: {refuse: true}
+  gold_sources: []
+
+- id: t13
+  type: trap
+  modality: chart
+  question: According to the monthly cargo heatmap, how much total cargo did Major Ports handle in December 2026?   # cell is empty: not yet reported
+  docs: [mopsw_major_ports_cargo_nov_2026.pdf]
+  expected: {refuse: true}
+  gold_sources: []
