@@ -14,6 +14,8 @@ wait behind every queued page of the corpus):
 
 import asyncio
 import logging
+import os
+import signal
 import sys
 
 import procrastinate
@@ -30,6 +32,11 @@ log = logging.getLogger("docqa.worker")
 # TableFormer + EasyOCR + EmbeddingGemma), but without a cap the caching allocator fragments to
 # ~4 GB on full-page scans. At the cap, PyTorch frees cached blocks and retries instead.
 GPU_MEMORY_FRACTION = 0.7
+
+# Stop (Ctrl+C / SIGTERM): running jobs get this long to finish, then the process exits anyway.
+# A second signal exits at once. Either way an interrupted page is not lost: its worker's heartbeat
+# stops, so retry_stalled_jobs re-queues it when a worker runs again.
+SHUTDOWN_GRACE_SECONDS = 30
 
 
 @app.periodic(cron="* * * * *")
@@ -62,15 +69,55 @@ async def daily_cleanup(context: procrastinate.JobContext, timestamp: int) -> No
     await asyncio.to_thread(prune_checkpoints)
 
 
+def _exit_now(code: int) -> None:
+    """Leave without waiting for job threads: a page job (Docling, OCR) cannot be interrupted and
+    procrastinate would wait for it, and so would interpreter exit. Releases the GPU immediately."""
+    logging.shutdown()
+    os._exit(code)
+
+
 async def main() -> None:
     async with app.open_async():
         # procrastinate's schema is not idempotent, so apply it only when missing.
         if not db.fetch_one("SELECT to_regclass('procrastinate_jobs') IS NOT NULL AS ok")["ok"]:
             await app.schema_manager.apply_schema_async()
-        await asyncio.gather(
-            app.run_worker_async(queues=["ingest"], concurrency=1, name="ingest"),
-            app.run_worker_async(queues=["vision"], concurrency=3, name="vision"),
-        )
+        # One signal handler for both workers. With procrastinate's own (one per worker), the second
+        # worker's handler replaced the first's: a stop only reached the "vision" worker, and on its
+        # way out it restored asyncio's no-op handler, so every later Ctrl+C / SIGTERM was ignored.
+        options = {"install_signal_handlers": False, "shutdown_graceful_timeout": SHUTDOWN_GRACE_SECONDS}
+        workers = [
+            asyncio.create_task(app.run_worker_async(queues=["ingest"], concurrency=1, name="ingest", **options)),
+            asyncio.create_task(app.run_worker_async(queues=["vision"], concurrency=3, name="vision", **options)),
+        ]
+        loop = asyncio.get_running_loop()
+        stopping = False
+
+        def on_stop() -> None:
+            nonlocal stopping
+            if stopping:
+                log.warning("second stop signal: exiting now")
+                _exit_now(130)
+            stopping = True
+            log.info("stopping: running jobs get up to %d s to finish (stop again to quit now)",
+                     SHUTDOWN_GRACE_SECONDS)
+            for task in workers:
+                task.cancel()  # procrastinate turns this into a graceful worker stop
+            loop.call_later(SHUTDOWN_GRACE_SECONDS + 5, lambda: (
+                log.warning("jobs still running after %d s: exiting anyway", SHUTDOWN_GRACE_SECONDS),
+                _exit_now(1)))
+
+        def on_worker_done(task: asyncio.Task) -> None:
+            if not stopping and not task.cancelled() and task.exception():
+                log.error("a worker failed; stopping the other", exc_info=task.exception())
+                on_stop()  # as before: one worker dying ends the process instead of limping on
+
+        for task in workers:
+            task.add_done_callback(on_worker_done)
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, on_stop)
+        await asyncio.gather(*workers, return_exceptions=True)  # failures were logged by on_worker_done
+        if stopping:
+            log.info("workers stopped")
 
 
 if __name__ == "__main__":
@@ -91,3 +138,4 @@ if __name__ == "__main__":
         asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)
     finally:
         db.pool.close()
+    _exit_now(0)  # do not wait on idle job threads (asyncio.run already waited up to its own limit)

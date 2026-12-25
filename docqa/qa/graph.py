@@ -120,16 +120,17 @@ def answer_prefix(buffer: str) -> str:
 
 
 def parse_json(text: str) -> dict | None:
-    """Parse the model output; tolerate <think> blocks, code fences or text around the JSON object."""
+    """Parse the model output; tolerate <think> blocks, code fences, text around the JSON object and
+    raw newlines inside strings (bulleted answers)."""
     text = strip_think(text)
     try:
-        value = json.loads(text)
+        value = json.loads(text, strict=False)
     except ValueError:
         start, end = text.find("{"), text.rfind("}")
         if start < 0 or end <= start:
             return None
         try:
-            value = json.loads(text[start:end + 1])
+            value = json.loads(text[start:end + 1], strict=False)
         except ValueError:
             return None
     return value if isinstance(value, dict) else None

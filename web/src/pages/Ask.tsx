@@ -112,7 +112,7 @@ export default function Ask() {
           doc={viewerDoc}
           page={focus?.page ?? 1}
           highlights={focus?.citation?.bboxes ?? []}
-          onPage={(page) => focus && setFocus({ ...focus, page })}
+          jumpKey={focus}
         >
           <AnimatePresence>
             {tableId && (
